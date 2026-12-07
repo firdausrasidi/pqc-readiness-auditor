@@ -1,0 +1,232 @@
+# PHP detection rules.
+#
+# A pattern match is evidence, not proof of runtime use. Each rule must stay
+# conservative: when the algorithm or purpose cannot be established from the
+# matched text, use "Need Review" rather than "Detected".
+
+[[rule]]
+id = "PHP-OPENSSL-SIGN-001"
+title = "OpenSSL signing API detected"
+scope = "php"
+category = "digital_signature"
+patterns = ['\bopenssl_sign\s*\(', '\bopenssl_verify\s*\(']
+status = "Need Review"
+priority = "medium"
+explanation = "The code calls an API that creates or verifies a digital signature. The call alone does not prove which key type or signature algorithm is used."
+limitations = [
+    "The key type and signature algorithm are not resolved statically.",
+    "Runtime configuration and key material were not inspected."
+]
+recommendation = "Confirm the key type and signature algorithm, list signature consumers, and plan a migration to a standards-based PQC signature such as ML-DSA where appropriate."
+references = [
+    "https://www.php.net/manual/en/function.openssl-sign.php",
+    "https://csrc.nist.gov/pubs/fips/204/final"
+]
+
+[[rule]]
+id = "PHP-OPENSSL-ENCRYPT-001"
+title = "OpenSSL symmetric encryption API detected"
+scope = "php"
+category = "symmetric_encryption"
+patterns = ['\bopenssl_encrypt\s*\(', '\bopenssl_decrypt\s*\(']
+status = "Need Review"
+priority = "medium"
+explanation = "The code calls a symmetric encryption API. The cipher may be selected at runtime, so the matched call does not prove which algorithm is in use."
+limitations = [
+    "The cipher and mode arguments were not resolved statically.",
+    "Key management and data lifetime were not inspected."
+]
+recommendation = "Confirm the cipher, mode, key size, and key management. Symmetric ciphers are not broken by Shor's algorithm, but security margins and implementation quality still matter."
+references = [
+    "https://www.php.net/manual/en/function.openssl-encrypt.php",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-OPENSSL-ASYM-001"
+title = "OpenSSL public-key encryption API detected"
+scope = "php"
+category = "key_establishment"
+patterns = [
+    '\bopenssl_public_encrypt\s*\(',
+    '\bopenssl_private_decrypt\s*\(',
+    '\bopenssl_private_encrypt\s*\(',
+    '\bopenssl_public_decrypt\s*\('
+]
+status = "Need Review"
+priority = "high"
+explanation = "The code uses an API that encrypts or decrypts with an asymmetric key. Key transport based on RSA is exposed to sufficiently capable quantum attacks."
+limitations = [
+    "The key type and key size were not resolved statically.",
+    "Whether this data must remain confidential after a quantum migration was not assessed."
+]
+recommendation = "Identify the key type and data lifetime, then plan a move to a hybrid or PQC key establishment mechanism such as ML-KEM where the protocol allows it."
+references = [
+    "https://www.php.net/manual/en/function.openssl-public-encrypt.php",
+    "https://csrc.nist.gov/pubs/fips/203/final"
+]
+
+[[rule]]
+id = "PHP-OPENSSL-KEY-001"
+title = "OpenSSL key or certificate management API detected"
+scope = "php"
+category = "key_management"
+patterns = [
+    '\bopenssl_pkey_get_public\s*\(',
+    '\bopenssl_pkey_get_private\s*\(',
+    '\bopenssl_pkey_new\s*\(',
+    '\bopenssl_csr_new\s*\(',
+    '\bopenssl_x509_parse\s*\('
+]
+status = "Need Review"
+priority = "medium"
+explanation = "The code loads, creates, or parses keys or certificates. The key type determines whether the related operation is quantum-vulnerable."
+limitations = [
+    "The key type and key size are not resolved statically.",
+    "The code that uses the resulting key handle was not followed."
+]
+recommendation = "Review the key type and size, certificate lifetimes, and any trust stores or verification consumers that would need PQC algorithm support."
+references = [
+    "https://www.php.net/manual/en/ref.openssl.php",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-LARAVEL-CRYPT-001"
+title = "Laravel Crypt facade detected"
+scope = "php"
+category = "symmetric_encryption"
+patterns = ['\bCrypt::(?:encrypt|decrypt|encryptString|decryptString)\s*\(']
+status = "Need Review"
+priority = "medium"
+explanation = "The code uses the Laravel Crypt facade, which encrypts with the application cipher. The configured cipher was not read."
+limitations = [
+    "The application cipher configuration was not inspected.",
+    "Key rotation and data lifetime were not assessed."
+]
+recommendation = "Review the configured cipher and key management. AES is not broken by Shor's algorithm, but key size, rotation, and long-term confidentiality still need review."
+references = [
+    "https://laravel.com/docs/encryption",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-LARAVEL-HASH-001"
+title = "Password hashing API detected"
+scope = "php"
+category = "password_hashing"
+patterns = [
+    '\bpassword_hash\s*\(',
+    '\bpassword_verify\s*\(',
+    '\bHash::(?:make|check)\s*\(',
+    '\bbcrypt\s*\('
+]
+status = "Detected"
+priority = "low"
+explanation = "The code hashes or verifies passwords. Password hashing is not directly broken by Shor's algorithm, but parameter choices and migration paths still matter."
+limitations = [
+    "The hashing algorithm and cost parameters were not resolved statically.",
+    "Existing password hashes cannot be re-hashed without a successful login."
+]
+recommendation = "Confirm the algorithm and cost settings, and plan a re-hash-on-login strategy if stronger parameters are required."
+references = [
+    "https://www.php.net/manual/en/function.password-hash.php",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-ALGO-RSA-001"
+title = "RSA reference in PHP source"
+scope = "php"
+category = "public_key"
+algorithm = "RSA"
+patterns = ['(?i)(?:^|[^a-z0-9])rsa(?:[^a-z0-9]|$)']
+status = "Need Review"
+priority = "medium"
+explanation = "The source refers to RSA. The reference may be a key type, a signature algorithm, an identifier name, or documentation left in a string."
+limitations = [
+    "The purpose of the RSA reference (signature, key transport, or naming only) is not resolved.",
+    "The key size and data lifetime were not assessed."
+]
+recommendation = "Determine whether RSA is used for signatures or key establishment, how long the protected data must remain confidential, and which PQC algorithm fits the use case."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography",
+    "https://csrc.nist.gov/pubs/fips/203/final"
+]
+
+[[rule]]
+id = "PHP-ALGO-ECC-001"
+title = "Elliptic-curve reference in PHP source"
+scope = "php"
+category = "public_key"
+algorithm = "ECC"
+patterns = ['(?i)\b(ecdsa|ecdh|ed25519|eddsa|x25519)\b']
+status = "Need Review"
+priority = "medium"
+explanation = "The source refers to an elliptic-curve algorithm. ECDSA, ECDH, and X25519 are exposed to sufficiently capable quantum attacks, but the matched text does not prove how the key is used."
+limitations = [
+    "The purpose of the reference (signature, key agreement, or naming only) is not resolved.",
+    "The curve and protocol integration were not inspected."
+]
+recommendation = "Determine whether the algorithm is used for signatures or key establishment, then plan a PQC or hybrid migration for the corresponding operation."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography",
+    "https://csrc.nist.gov/pubs/fips/204/final"
+]
+
+[[rule]]
+id = "PHP-ALGO-SYMMETRIC-001"
+title = "Explicit symmetric algorithm literal"
+scope = "php"
+category = "symmetric_encryption"
+algorithm = "AES or ChaCha20"
+patterns = ['(?i)\b(aes-\d+-(?:gcm|cbc|ctr)|chacha20(?:-poly1305)?)\b']
+status = "Detected"
+priority = "low"
+explanation = "An explicit symmetric cipher name appears in the source. Symmetric ciphers are not broken by Shor's algorithm, but mode choice and key size still affect the security margin."
+limitations = [
+    "The key size and key source were not verified for this occurrence.",
+    "Grover's algorithm changes security margins but does not make these ciphers obsolete."
+]
+recommendation = "Confirm the key size, mode, nonce handling, and key management. Prefer authenticated modes and sizes with an adequate long-term margin."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-ALGO-HASH-001"
+title = "SHA-2 family reference in PHP source"
+scope = "php"
+category = "hash"
+algorithm = "SHA-2"
+patterns = ['(?i)\b(sha-?256|sha-?384|sha-?512)\b']
+status = "Detected"
+priority = "low"
+explanation = "The source refers to the SHA-2 family. These hashes are not broken by Shor's algorithm, but quantum search and long-term collision concerns still affect security margins."
+limitations = [
+    "Where the digest is used (signature, integrity, identifier) was not resolved."
+]
+recommendation = "Confirm where the digest is used and whether the surrounding signature or protocol is quantum-vulnerable."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "PHP-ALGO-PQC-001"
+title = "PQC algorithm reference in PHP source"
+scope = "php"
+category = "pqc"
+patterns = ['(?i)\b(ml-kem|ml-dsa|slh-dsa|kyber)\b']
+status = "Detected"
+priority = "low"
+explanation = "The source refers to a PQC algorithm. A reference does not prove that the algorithm is used correctly, is mature in this stack, or covers every cryptographic operation."
+limitations = [
+    "Library support, key management, and protocol integration were not verified.",
+    "A PQC reference in one code path does not make the application PQC-ready."
+]
+recommendation = "Verify the library version and integration, then confirm that all cryptographic operations that need migration are covered."
+references = [
+    "https://csrc.nist.gov/pubs/fips/203/final",
+    "https://csrc.nist.gov/pubs/fips/204/final",
+    "https://csrc.nist.gov/pubs/fips/205/final"
+]

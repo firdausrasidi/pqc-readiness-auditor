@@ -1,0 +1,148 @@
+# TLS configuration rules.
+#
+# Configuration is checked as text with comments stripped. A configured value
+# does not prove what a live handshake negotiates; configuration findings and
+# live endpoint observations must stay separate.
+
+[[rule]]
+id = "TLS-PROTOCOL-LEGACY-001"
+title = "Legacy TLS protocol version configured"
+scope = "config"
+category = "tls_protocol"
+patterns = [
+    '(?im)^\s*ssl_protocols\b.*\bTLSv1(?:\s|;|$)',
+    '(?im)^\s*ssl_protocols\b.*\bTLSv1\.1\b',
+    '(?im)^\s*SSLProtocol\b.*\+TLSv1(?:\s|;|$)',
+    '(?im)^\s*SSLProtocol\b.*\+TLSv1\.1\b',
+    '(?im)^\s*ssl-min-ver\s+(TLSv1(?:\.0)?|TLSv1\.1)\s*$',
+    '(?im)^\s*tls-version-min\b.*\b(1\.0|1\.1)\b'
+]
+status = "Detected"
+priority = "high"
+explanation = "The configuration enables TLS 1.0 or TLS 1.1. These versions have known weaknesses and cannot carry hybrid PQC key exchange on most stacks."
+limitations = [
+    "The configuration may be overridden by another included file or at runtime.",
+    "What a specific client negotiates was not observed."
+]
+recommendation = "Disable TLS 1.0 and TLS 1.1, require TLS 1.2 or later, and plan TLS 1.3 so hybrid or PQC key exchange can be enabled."
+references = [
+    "https://docs.openssl.org/",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "TLS-CIPHER-LEGACY-001"
+title = "Legacy cipher suite configured"
+scope = "config"
+category = "tls_cipher"
+patterns = [
+    '(?im)^\s*(ssl_ciphers|SSLCipherSuite|ssl-default-bind-ciphers)\b.*\b(RC4|3DES|DES|NULL|EXPORT)\b'
+]
+status = "Detected"
+priority = "high"
+explanation = "The cipher configuration mentions a legacy or weak primitive. The directive may also be an exclusion list, so the effective suite list needs review."
+limitations = [
+    "The directive may exclude rather than enable the listed suite.",
+    "Library defaults and other configuration files may change the effective list."
+]
+recommendation = "Review the effective cipher list, remove weak suites, and prefer AEAD suites compatible with TLS 1.3 and PQC migration."
+references = [
+    "https://docs.openssl.org/",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "TLS-GROUPS-001"
+title = "TLS key-exchange group configuration"
+scope = "config"
+category = "key_exchange"
+patterns = [
+    '(?im)^\s*(ssl_ecdh_curve|ssl_groups|ssl-default-bind-curves)\s',
+    '(?im)^\s*ssl_conf_command\s+Groups\s'
+]
+status = "Detected"
+priority = "low"
+explanation = "The configuration sets key-exchange groups or curves. Whether a hybrid or PQC group is available depends on the library version and the configured list."
+limitations = [
+    "The server library version and supported groups were not inspected.",
+    "Configured groups do not prove which group a client negotiates."
+]
+recommendation = "Check whether the TLS library supports hybrid or PQC groups such as X25519MLKEM768, and plan a staged rollout with interoperability testing."
+references = [
+    "https://docs.openssl.org/",
+    "https://csrc.nist.gov/pubs/fips/203/final"
+]
+
+[[rule]]
+id = "TLS-INCLUDE-001"
+title = "Unresolved configuration include"
+scope = "config"
+category = "configuration_coverage"
+patterns = ['(?im)^\s*(include|includeOptional)\s+\S']
+status = "Need Review"
+priority = "low"
+explanation = "The configuration includes another file that this scan did not resolve. The effective configuration may differ from the inspected text."
+limitations = [
+    "Included files, templates, and environment substitutions were not expanded.",
+    "The scan result covers only the files that were inspected."
+]
+recommendation = "Run the scan against the fully expanded configuration, or review the included files separately."
+references = [
+    "https://docs.openssl.org/"
+]
+
+[[rule]]
+id = "TLS-CERT-001"
+title = "TLS certificate path configured"
+scope = "config"
+category = "certificate"
+patterns = ['(?im)^\s*(ssl_certificate|SSLCertificateFile|ssl-cert)\b']
+status = "Need Review"
+priority = "medium"
+explanation = "A certificate path is configured. The certificate's public-key and signature algorithms were not read from the path."
+limitations = [
+    "Certificate contents were not inspected for this finding.",
+    "A certificate path may be replaced at deployment time."
+]
+recommendation = "Inspect the deployed certificate algorithm and validity period, and plan a PQC signature migration before the current certificate expires."
+references = [
+    "https://csrc.nist.gov/pubs/fips/204/final",
+    "https://docs.openssl.org/"
+]
+
+[[rule]]
+id = "TLS-KEY-PATH-001"
+title = "TLS private-key path configured"
+scope = "config"
+category = "key_management"
+patterns = ['(?im)^\s*(ssl_certificate_key|SSLCertificateKeyFile)\b']
+status = "Detected"
+priority = "low"
+explanation = "A private-key path is configured. This scan records the path only and never reads key material."
+limitations = [
+    "The key type and size were not inspected.",
+    "File permissions and key custody were not assessed."
+]
+recommendation = "Confirm the key type and custody separately. Never paste private-key contents into reports or tickets."
+references = [
+    "https://docs.openssl.org/"
+]
+
+[[rule]]
+id = "TLS-PQC-001"
+title = "PQC or hybrid group reference in TLS configuration"
+scope = "config"
+category = "pqc"
+patterns = ['(?i)\b(ml-?kem[\w-]*|kyber[\w-]*|x25519mlkem768)\b']
+status = "Detected"
+priority = "low"
+explanation = "The configuration refers to a PQC or hybrid key-exchange group. The reference does not prove that the installed library supports it or that clients negotiate it."
+limitations = [
+    "The TLS library version and build options were not inspected.",
+    "Client interoperability was not tested."
+]
+recommendation = "Verify the library version, confirm the group is actually offered, and test client interoperability before relying on it."
+references = [
+    "https://csrc.nist.gov/pubs/fips/203/final",
+    "https://docs.openssl.org/"
+]

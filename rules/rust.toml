@@ -1,0 +1,182 @@
+# Rust detection rules.
+#
+# Dependency presence is not the same as runtime use: crate rules produce
+# "Need Review" and point at the declaration, while source rules look for the
+# actual identifier in Rust code.
+
+[[rule]]
+id = "RUST-CRATE-RSA-001"
+title = "RSA crate declared"
+scope = "cargo"
+category = "public_key"
+algorithm = "RSA"
+patterns = ['(?m)^\s*rsa\s*=']
+status = "Need Review"
+priority = "medium"
+explanation = "The Cargo manifest declares the rsa crate. Declaration does not prove that the crate is used at runtime or which key operations it performs."
+limitations = [
+    "Cargo feature selection and transitive dependencies were not resolved.",
+    "The declaration gives no information about data lifetime or protocol integration."
+]
+recommendation = "Confirm where the crate is used, whether it provides signatures or key transport, and which PQC algorithm fits the use case."
+references = [
+    "https://docs.rs/rsa",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-CRATE-ECC-001"
+title = "Elliptic-curve crate declared"
+scope = "cargo"
+category = "public_key"
+algorithm = "ECC"
+patterns = ['(?m)^\s*(p256|p384|k256|ed25519-dalek|x25519-dalek)\s*=']
+status = "Need Review"
+priority = "medium"
+explanation = "The Cargo manifest declares an elliptic-curve crate. Declaration does not prove runtime use or which operation it supports."
+limitations = [
+    "Cargo feature selection and transitive dependencies were not resolved.",
+    "The curve and protocol integration were not inspected."
+]
+recommendation = "Confirm where the crate is used (signatures or key agreement) and plan a PQC or hybrid migration for that operation."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography",
+    "https://csrc.nist.gov/pubs/fips/204/final"
+]
+
+[[rule]]
+id = "RUST-CRATE-TLS-001"
+title = "TLS crate declared"
+scope = "cargo"
+category = "tls"
+patterns = ['(?m)^\s*(rustls|openssl|native-tls|tokio-rustls|async-native-tls)\s*=']
+status = "Need Review"
+priority = "medium"
+explanation = "The Cargo manifest declares a TLS library. The negotiated protocol, groups, and certificate algorithms depend on runtime configuration that this scan did not inspect."
+limitations = [
+    "The crate version and enabled features were not resolved.",
+    "Server and client TLS configuration were not inspected."
+]
+recommendation = "Review the TLS configuration and library version, then check whether hybrid or PQC key exchange and signatures are available and enabled."
+references = [
+    "https://docs.rs/rustls",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-CRATE-SYMMETRIC-001"
+title = "Symmetric cryptography crate declared"
+scope = "cargo"
+category = "symmetric_encryption"
+patterns = ['(?m)^\s*(aes|aes-gcm|chacha20poly1305|block-modes)\s*=']
+status = "Need Review"
+priority = "low"
+explanation = "The Cargo manifest declares a symmetric cryptography crate. Symmetric ciphers are not broken by Shor's algorithm, but mode, key size, and key management still matter."
+limitations = [
+    "The crate version and enabled features were not resolved.",
+    "Key management and nonce handling were not inspected."
+]
+recommendation = "Confirm the cipher, mode, key size, and key management. Prefer authenticated modes with an adequate long-term margin."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-API-RSA-001"
+title = "RSA API or type used in Rust source"
+scope = "rust"
+category = "public_key"
+algorithm = "RSA"
+patterns = ['\bRsaPrivateKey\b', '\bRsaPublicKey\b', '\brsa::']
+status = "Need Review"
+priority = "medium"
+explanation = "The source imports or names an RSA type or module. The actual key size and whether the key signs or transports data were not resolved."
+limitations = [
+    "Trait dispatch and macro-generated code were not followed.",
+    "Key size and data lifetime were not assessed."
+]
+recommendation = "Determine the operation and data lifetime, then plan a PQC signature or key establishment migration as appropriate."
+references = [
+    "https://docs.rs/rsa",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-API-ECC-001"
+title = "Elliptic-curve type or module used in Rust source"
+scope = "rust"
+category = "public_key"
+algorithm = "ECC"
+patterns = [
+    '\b(p256|p384|k256|ed25519_dalek|x25519_dalek)::',
+    '\b(Ecdsa|Ed25519|X25519|EphemeralSecret)\b'
+]
+status = "Need Review"
+priority = "medium"
+explanation = "The source imports or names an elliptic-curve type or module. The matched text does not prove whether it signs or performs key agreement."
+limitations = [
+    "Trait dispatch and macro-generated code were not followed.",
+    "The curve and protocol integration were not inspected."
+]
+recommendation = "Determine whether the code signs or performs key agreement, then plan a PQC or hybrid migration for that operation."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography",
+    "https://csrc.nist.gov/pubs/fips/204/final"
+]
+
+[[rule]]
+id = "RUST-API-SYMMETRIC-001"
+title = "Symmetric cipher type used in Rust source"
+scope = "rust"
+category = "symmetric_encryption"
+patterns = ['\b(Aes128Gcm|Aes256Gcm|ChaCha20Poly1305|Aes256|ChaCha20)\b']
+status = "Detected"
+priority = "low"
+explanation = "An explicit symmetric cipher type appears in Rust source. Symmetric ciphers are not broken by Shor's algorithm, but mode, key size, and nonce handling still affect the security margin."
+limitations = [
+    "The key source and nonce handling were not inspected.",
+    "Generic type aliases may hide the concrete cipher."
+]
+recommendation = "Confirm key size, mode, nonce handling, and key management, and prefer authenticated construction."
+references = [
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-API-TLS-001"
+title = "TLS configuration API used in Rust source"
+scope = "rust"
+category = "tls"
+patterns = ['\brustls::', '\bClientConfig\b', '\bServerConfig\b']
+status = "Need Review"
+priority = "medium"
+explanation = "The source references a TLS configuration API. The enabled protocol versions, cipher suites, and key-exchange groups depend on runtime configuration."
+limitations = [
+    "The concrete TLS configuration was not resolved statically.",
+    "Library version and enabled features were not inspected."
+]
+recommendation = "Review the TLS configuration, including supported groups and certificate algorithms, and check whether hybrid or PQC options are enabled."
+references = [
+    "https://docs.rs/rustls",
+    "https://csrc.nist.gov/projects/post-quantum-cryptography"
+]
+
+[[rule]]
+id = "RUST-PQC-001"
+title = "PQC algorithm reference in Rust source"
+scope = "rust"
+category = "pqc"
+patterns = ['(?i)\b(ml_kem|ml_dsa|slh_dsa|ml-kem|ml-dsa|slh-dsa|kyber)\b']
+status = "Detected"
+priority = "low"
+explanation = "The source refers to a PQC algorithm. A reference does not prove correct integration, library maturity, or coverage of every cryptographic operation."
+limitations = [
+    "Library version, key management, and protocol integration were not verified.",
+    "A PQC reference in one code path does not make the application PQC-ready."
+]
+recommendation = "Verify the library version and integration, then confirm that every operation that needs migration is covered."
+references = [
+    "https://csrc.nist.gov/pubs/fips/203/final",
+    "https://csrc.nist.gov/pubs/fips/204/final",
+    "https://csrc.nist.gov/pubs/fips/205/final"
+]
