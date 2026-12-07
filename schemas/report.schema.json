@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/schemas/pqc-readiness-auditor/report.schema.json",
+  "title": "PQC Readiness Auditor report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "tool", "scan", "summary", "findings", "disclaimer"],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Version of this report schema."
+    },
+    "tool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version", "rules_version"],
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "rules_version": { "type": "string" }
+      }
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "root",
+        "timestamp",
+        "languages",
+        "files_scanned",
+        "files_skipped",
+        "files_unreadable"
+      ],
+      "properties": {
+        "root": {
+          "type": "string",
+          "description": "Scan root as supplied by the user."
+        },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "languages": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "files_scanned": { "type": "integer", "minimum": 0 },
+        "files_skipped": { "type": "integer", "minimum": 0 },
+        "files_unreadable": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "detected",
+        "need_review",
+        "not_detected",
+        "not_verified",
+        "high",
+        "medium",
+        "low"
+      ],
+      "properties": {
+        "detected": { "type": "integer", "minimum": 0 },
+        "need_review": { "type": "integer", "minimum": 0 },
+        "not_detected": { "type": "integer", "minimum": 0 },
+        "not_verified": { "type": "integer", "minimum": 0 },
+        "high": { "type": "integer", "minimum": 0 },
+        "medium": { "type": "integer", "minimum": 0 },
+        "low": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/finding" }
+    },
+    "disclaimer": { "type": "string" }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rule_id",
+        "title",
+        "status",
+        "priority",
+        "category",
+        "technology",
+        "algorithm",
+        "evidence",
+        "explanation",
+        "limitations",
+        "recommendation",
+        "references"
+      ],
+      "properties": {
+        "rule_id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["Detected", "Not Detected", "Need Review", "Not Verified"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["low", "medium", "high"]
+        },
+        "category": { "type": "string" },
+        "technology": { "type": "string" },
+        "algorithm": { "type": ["string", "null"] },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file", "line", "column", "matched_identifier"],
+          "properties": {
+            "file": {
+              "type": "string",
+              "description": "Path relative to the scan root, or the scan root for coverage results."
+            },
+            "line": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "1-based; 0 for rule-level coverage results."
+            },
+            "column": { "type": "integer", "minimum": 0 },
+            "matched_identifier": {
+              "type": "string",
+              "description": "Short identifier from the match; empty for coverage results."
+            }
+          }
+        },
+        "explanation": { "type": "string" },
+        "limitations": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "recommendation": { "type": "string" },
+        "references": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        }
+      }
+    }
+  }
+}
