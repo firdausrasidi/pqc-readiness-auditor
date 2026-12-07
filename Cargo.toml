@@ -1,0 +1,24 @@
+[package]
+name = "pqc-readiness-auditor"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+license = "Apache-2.0"
+description = "Read-only post-quantum readiness auditor for PHP, Rust, and TLS configuration"
+readme = "README.md"
+
+[[bin]]
+name = "pqc-audit"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+ignore = "0.4"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["formatting"] }
+toml = "0.8"
+
+[dev-dependencies]
+serde_json = "1"
