@@ -41,7 +41,7 @@ network.
 Requires Rust 1.82 or newer.
 
 ```bash
-git clone https://github.com/<your-account>/pqc-readiness-auditor.git
+git clone https://github.com/firdausrasidi/pqc-readiness-auditor.git
 cd pqc-readiness-auditor
 cargo build --release
 ./target/release/pqc-audit --help
