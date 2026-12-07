@@ -203,10 +203,12 @@ fn display_path(path: &Path, root: &Path) -> String {
             .map(|name| name.to_string_lossy().to_string())
             .unwrap_or_else(|| path.display().to_string());
     }
+    // Reports use forward slashes on every platform so JSON output and tests
+    // are portable.
     path.strip_prefix(root)
         .unwrap_or(path)
         .to_string_lossy()
-        .to_string()
+        .replace('\\', "/")
 }
 
 fn timestamp() -> String {

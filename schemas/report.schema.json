@@ -113,7 +113,7 @@
           "properties": {
             "file": {
               "type": "string",
-              "description": "Path relative to the scan root, or the scan root for coverage results."
+              "description": "Forward-slash path relative to the scan root, or the scan root for coverage results."
             },
             "line": {
               "type": "integer",
