@@ -15,7 +15,8 @@ patterns = [
     '(?im)^\s*SSLProtocol\b.*\+TLSv1(?:\s|;|$)',
     '(?im)^\s*SSLProtocol\b.*\+TLSv1\.1\b',
     '(?im)^\s*ssl-min-ver\s+(TLSv1(?:\.0)?|TLSv1\.1)\s*$',
-    '(?im)^\s*tls-version-min\b.*\b(1\.0|1\.1)\b'
+    '(?im)^\s*tls-version-min\b.*\b(1\.0|1\.1)\b',
+    '(?im)^\s*MinProtocol\s*=\s*(TLSv1|TLSv1\.0|TLSv1\.1)\s*$'
 ]
 status = "Detected"
 priority = "high"
@@ -36,7 +37,7 @@ title = "Legacy cipher suite configured"
 scope = "config"
 category = "tls_cipher"
 patterns = [
-    '(?im)^\s*(ssl_ciphers|SSLCipherSuite|ssl-default-bind-ciphers)\b.*\b(RC4|3DES|DES|NULL|EXPORT)\b'
+    '(?im)^\s*(ssl_ciphers|SSLCipherSuite|ssl-default-bind-ciphers|CipherString|CipherSuites)\b.*\b(RC4|3DES|DES|NULL|EXPORT)\b'
 ]
 status = "Detected"
 priority = "high"
@@ -58,7 +59,8 @@ scope = "config"
 category = "key_exchange"
 patterns = [
     '(?im)^\s*(ssl_ecdh_curve|ssl_groups|ssl-default-bind-curves)\s',
-    '(?im)^\s*ssl_conf_command\s+Groups\s'
+    '(?im)^\s*ssl_conf_command\s+Groups\s',
+    '(?im)^\s*(Groups|Curves)\s*='
 ]
 status = "Detected"
 priority = "low"

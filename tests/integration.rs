@@ -333,6 +333,127 @@ fn every_bundled_rule_has_a_positive_fixture() {
     );
 }
 
+#[test]
+fn openssl_config_directives_are_audited() {
+    let modern = as_json(&run("config", &fixture("tls/openssl"), &[]));
+    assert!(findings_for(&modern, "TLS-GROUPS-001")
+        .iter()
+        .any(|finding| finding["status"] == "Detected"));
+    for rule in ["TLS-PROTOCOL-LEGACY-001", "TLS-CIPHER-LEGACY-001"] {
+        for finding in findings_for(&modern, rule) {
+            assert_eq!(
+                finding["status"], "Not Detected",
+                "{rule} matched a modern OpenSSL configuration"
+            );
+        }
+    }
+
+    let legacy = as_json(&run("config", &fixture("tls/openssl-legacy"), &[]));
+    for rule in ["TLS-PROTOCOL-LEGACY-001", "TLS-CIPHER-LEGACY-001"] {
+        assert!(
+            findings_for(&legacy, rule)
+                .iter()
+                .any(|finding| finding["status"] == "Detected"),
+            "{rule} missed a legacy OpenSSL configuration"
+        );
+    }
+}
+
+#[test]
+fn max_file_size_skips_large_files() {
+    let directory = std::env::temp_dir().join(format!("pqc-size-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("create temp dir");
+    std::fs::write(
+        directory.join("small.php"),
+        "<?php openssl_sign($a, $b, $c);\n",
+    )
+    .expect("write small file");
+    let mut large = String::from("<?php openssl_sign($a, $b, $c);\n");
+    large.push_str(&"// padding\n".repeat(40));
+    std::fs::write(directory.join("large.php"), large).expect("write large file");
+
+    let output = run(
+        "scan",
+        &directory,
+        &["--language", "php", "--max-file-size", "100"],
+    );
+    let report = as_json(&output);
+    let files: Vec<&str> = report["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["evidence"]["file"].as_str().expect("file"))
+        .collect();
+    assert!(files.contains(&"small.php"));
+    assert!(!files.contains(&"large.php"), "oversized file was scanned");
+    assert_eq!(report["scan"]["files_scanned"], 1);
+
+    let _ = std::fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn quiet_suppresses_text_output() {
+    let output = Command::new(bin())
+        .args(["scan"])
+        .arg(fixture("php"))
+        .arg("--quiet")
+        .output()
+        .expect("run pqc-audit");
+    assert!(output.status.success());
+    assert!(output.stdout.is_empty(), "quiet mode printed to stdout");
+    assert!(output.stderr.is_empty());
+}
+
+#[test]
+fn invalid_arguments_exit_with_code_2() {
+    let output = Command::new(bin())
+        .args(["scan", ".", "--format", "xml"])
+        .output()
+        .expect("run pqc-audit");
+    assert_eq!(output.status.code(), Some(2));
+}
+
+#[cfg(unix)]
+#[test]
+fn symlinks_are_not_followed() {
+    let base = std::env::temp_dir().join(format!("pqc-symlink-{}", std::process::id()));
+    let root = base.join("root");
+    let outside = base.join("outside");
+    let _ = std::fs::remove_dir_all(&base);
+    std::fs::create_dir_all(&root).expect("create root");
+    std::fs::create_dir_all(&outside).expect("create outside");
+    std::fs::write(
+        outside.join("secret.php"),
+        "<?php openssl_sign($a, $b, $c);\n",
+    )
+    .expect("write outside file");
+    std::fs::write(root.join("real.php"), "<?php openssl_sign($a, $b, $c);\n")
+        .expect("write real file");
+    std::os::unix::fs::symlink(outside.join("secret.php"), root.join("link.php"))
+        .expect("create file symlink");
+    std::os::unix::fs::symlink(&outside, root.join("linkdir")).expect("create dir symlink");
+
+    let output = run("scan", &root, &["--language", "php"]);
+    let report = as_json(&output);
+    let files: Vec<&str> = report["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["evidence"]["file"].as_str().expect("file"))
+        .collect();
+    assert!(files.contains(&"real.php"));
+    assert!(
+        files.iter().all(|file| !file.contains("link.php")
+            && !file.contains("linkdir")
+            && !file.contains("secret.php")),
+        "a symlink was followed: {files:?}"
+    );
+    assert_eq!(report["scan"]["files_scanned"], 1);
+
+    let _ = std::fs::remove_dir_all(&base);
+}
+
 fn snapshot(directory: &Path) -> Vec<(PathBuf, Vec<u8>)> {
     fn walk(directory: &Path, out: &mut Vec<(PathBuf, Vec<u8>)>) {
         for entry in std::fs::read_dir(directory).expect("read dir") {

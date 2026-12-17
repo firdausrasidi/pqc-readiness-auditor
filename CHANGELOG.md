@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- OpenSSL configuration directives `MinProtocol`, `CipherString`, `CipherSuites`,
+  `Groups`, and `Curves` are now audited.
+- Crate metadata for repository, keywords, and categories.
+
 ### Fixed
 
 - `.gitignore` files are now honoured even when the scan root is not a git

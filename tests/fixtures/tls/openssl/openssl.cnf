@@ -1,0 +1,5 @@
+# Modern OpenSSL configuration fixture used by the integration tests.
+[system_default_sect]
+MinProtocol = TLSv1.2
+CipherString = DEFAULT:@SECLEVEL=2
+Groups = X25519:prime256v1

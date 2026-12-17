@@ -6,6 +6,9 @@ rust-version = "1.82"
 license = "Apache-2.0"
 description = "Read-only post-quantum readiness auditor for PHP, Rust, and TLS configuration"
 readme = "README.md"
+repository = "https://github.com/firdausrasidi/pqc-readiness-auditor"
+keywords = ["pqc", "post-quantum", "cryptography", "security", "cli"]
+categories = ["command-line-utilities", "cryptography", "security"]
 
 [[bin]]
 name = "pqc-audit"

@@ -1,0 +1,4 @@
+# Legacy OpenSSL configuration fixture used by the integration tests.
+[legacy_sect]
+MinProtocol = TLSv1
+CipherString = RC4-SHA:DES-CBC3-SHA
