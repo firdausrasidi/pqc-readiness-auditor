@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `.gitignore` files are now honoured even when the scan root is not a git
+  repository.
+- `--exclude` globs now match paths on Windows.
+- `Cargo.lock` package entries are now matched by the Cargo crate rules.
+- Files that cannot be read are now reported as `Not Verified` findings with
+  their path and the reason.
+
 ### Planned
 
 - Live TLS endpoint audit (`pqc-audit tls host:port`) with a capability

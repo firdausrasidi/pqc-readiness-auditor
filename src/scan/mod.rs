@@ -4,7 +4,8 @@ mod matcher;
 mod walk;
 
 use crate::model::{
-    sort_findings, Evidence, FileKind, Finding, Report, ScanInfo, Summary, ToolInfo,
+    sort_findings, Evidence, FileKind, Finding, Priority, Report, ScanInfo, Status, Summary,
+    ToolInfo,
 };
 use crate::rules::{self, CompiledRule};
 use std::collections::{HashMap, HashSet};
@@ -31,6 +32,7 @@ pub fn run(opts: &ScanOptions) -> Result<Report, String> {
     let mut unreadable = discovery.errors;
 
     for (path, kind) in &discovery.files {
+        let file_label = display_path(path, &opts.root);
         let bytes = match fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) => {
@@ -38,6 +40,7 @@ pub fn run(opts: &ScanOptions) -> Result<Report, String> {
                 if opts.verbose {
                     eprintln!("unreadable: {}: {error}", path.display());
                 }
+                findings.push(unreadable_finding(&file_label, &error.to_string()));
                 continue;
             }
         };
@@ -48,7 +51,6 @@ pub fn run(opts: &ScanOptions) -> Result<Report, String> {
 
         let text = String::from_utf8_lossy(&bytes);
         let stripped = matcher::strip_comments(&text, matcher::style_for(*kind));
-        let file_label = display_path(path, &opts.root);
 
         for rule in &compiled {
             if rule.rule.scope.kind() != *kind {
@@ -145,7 +147,7 @@ fn coverage_finding(rule: &CompiledRule, opts: &ScanOptions, inspected: usize) -
     let kind = definition.scope.kind();
     let (status, explanation) = if inspected == 0 {
         (
-            crate::model::Status::NotVerified,
+            Status::NotVerified,
             format!(
                 "No {} input was found under the scan root, so this check could not run.",
                 kind.label()
@@ -153,7 +155,7 @@ fn coverage_finding(rule: &CompiledRule, opts: &ScanOptions, inspected: usize) -
         )
     } else {
         (
-            crate::model::Status::NotDetected,
+            Status::NotDetected,
             format!(
                 "Checked {inspected} {} file(s); no matching evidence was found.",
                 kind.label()
@@ -185,6 +187,32 @@ fn coverage_finding(rule: &CompiledRule, opts: &ScanOptions, inspected: usize) -
         limitations,
         recommendation: definition.recommendation.clone(),
         references: definition.references.clone(),
+    }
+}
+
+fn unreadable_finding(file: &str, error: &str) -> Finding {
+    Finding {
+        rule_id: "FILE-UNREADABLE-001".to_string(),
+        title: "File could not be read".to_string(),
+        status: Status::NotVerified,
+        priority: Priority::Low,
+        category: "coverage".to_string(),
+        technology: "Filesystem".to_string(),
+        algorithm: None,
+        evidence: Evidence {
+            file: file.to_string(),
+            line: 0,
+            column: 0,
+            matched_identifier: String::new(),
+        },
+        explanation: format!(
+            "The file could not be read ({error}); its contents were not scanned."
+        ),
+        limitations: vec![
+            "Any check that would have matched content in this file was not run.".to_string(),
+        ],
+        recommendation: "Check file permissions and re-run the scan.".to_string(),
+        references: Vec::new(),
     }
 }
 

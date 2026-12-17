@@ -10,7 +10,7 @@ title = "RSA crate declared"
 scope = "cargo"
 category = "public_key"
 algorithm = "RSA"
-patterns = ['(?m)^\s*rsa\s*=']
+patterns = ['(?m)^\s*rsa\s*=', '(?m)^name = "rsa"\s*$']
 status = "Need Review"
 priority = "medium"
 explanation = "The Cargo manifest declares the rsa crate. Declaration does not prove that the crate is used at runtime or which key operations it performs."
@@ -30,7 +30,10 @@ title = "Elliptic-curve crate declared"
 scope = "cargo"
 category = "public_key"
 algorithm = "ECC"
-patterns = ['(?m)^\s*(p256|p384|k256|ed25519-dalek|x25519-dalek)\s*=']
+patterns = [
+    '(?m)^\s*(p256|p384|k256|ed25519-dalek|x25519-dalek)\s*=',
+    '(?m)^name = "(p256|p384|k256|ed25519-dalek|x25519-dalek)"\s*$'
+]
 status = "Need Review"
 priority = "medium"
 explanation = "The Cargo manifest declares an elliptic-curve crate. Declaration does not prove runtime use or which operation it supports."
@@ -49,7 +52,10 @@ id = "RUST-CRATE-TLS-001"
 title = "TLS crate declared"
 scope = "cargo"
 category = "tls"
-patterns = ['(?m)^\s*(rustls|openssl|native-tls|tokio-rustls|async-native-tls)\s*=']
+patterns = [
+    '(?m)^\s*(rustls|openssl|native-tls|tokio-rustls|async-native-tls)\s*=',
+    '(?m)^name = "(rustls|openssl|native-tls|tokio-rustls|async-native-tls)"\s*$'
+]
 status = "Need Review"
 priority = "medium"
 explanation = "The Cargo manifest declares a TLS library. The negotiated protocol, groups, and certificate algorithms depend on runtime configuration that this scan did not inspect."
@@ -68,7 +74,10 @@ id = "RUST-CRATE-SYMMETRIC-001"
 title = "Symmetric cryptography crate declared"
 scope = "cargo"
 category = "symmetric_encryption"
-patterns = ['(?m)^\s*(aes|aes-gcm|chacha20poly1305|block-modes)\s*=']
+patterns = [
+    '(?m)^\s*(aes|aes-gcm|chacha20poly1305|block-modes)\s*=',
+    '(?m)^name = "(aes|aes-gcm|chacha20poly1305|block-modes)"\s*$'
+]
 status = "Need Review"
 priority = "low"
 explanation = "The Cargo manifest declares a symmetric cryptography crate. Symmetric ciphers are not broken by Shor's algorithm, but mode, key size, and key management still matter."

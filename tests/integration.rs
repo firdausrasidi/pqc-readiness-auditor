@@ -119,6 +119,94 @@ fn scans_rust_source_and_manifest() {
     assert!(crate_rule
         .iter()
         .any(|finding| finding["evidence"]["file"] == "Cargo.toml"));
+    assert!(crate_rule
+        .iter()
+        .any(|finding| finding["evidence"]["file"] == "Cargo.lock"));
+}
+
+#[test]
+fn gitignore_is_respected_outside_a_git_repo() {
+    let directory = std::env::temp_dir().join(format!("pqc-gitignore-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("create temp dir");
+    std::fs::write(directory.join(".gitignore"), "ignored.php\n").expect("write gitignore");
+    std::fs::write(
+        directory.join("ignored.php"),
+        "<?php openssl_sign($a, $b, $c);\n",
+    )
+    .expect("write ignored file");
+    std::fs::write(
+        directory.join("kept.php"),
+        "<?php openssl_sign($a, $b, $c);\n",
+    )
+    .expect("write kept file");
+
+    let output = run("scan", &directory, &["--language", "php"]);
+    let report = as_json(&output);
+    let files: Vec<&str> = report["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["evidence"]["file"].as_str().expect("file"))
+        .collect();
+    assert!(files.contains(&"kept.php"));
+    assert!(
+        !files.contains(&"ignored.php"),
+        "gitignored file was scanned"
+    );
+
+    let _ = std::fs::remove_dir_all(&directory);
+}
+
+#[test]
+fn exclude_option_skips_matching_files() {
+    let output = run("scan", &fixture("php"), &["--exclude", "extras.php"]);
+    let report = as_json(&output);
+    let files: Vec<&str> = report["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .map(|finding| finding["evidence"]["file"].as_str().expect("file"))
+        .collect();
+    assert!(files.contains(&"app.php"));
+    assert!(!files.contains(&"extras.php"), "excluded file was scanned");
+    assert_eq!(report["scan"]["files_skipped"], 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_file_is_reported_as_not_verified() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let directory = std::env::temp_dir().join(format!("pqc-unreadable-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&directory);
+    std::fs::create_dir_all(&directory).expect("create temp dir");
+    let locked = directory.join("locked.php");
+    std::fs::write(&locked, "<?php openssl_sign($a, $b, $c);\n").expect("write locked file");
+    std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).expect("lock file");
+
+    if std::fs::read(&locked).is_ok() {
+        // Privileged environments can read the file anyway; nothing to assert.
+        let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644));
+        let _ = std::fs::remove_dir_all(&directory);
+        return;
+    }
+
+    let output = run("scan", &directory, &["--language", "php"]);
+    let report = as_json(&output);
+    let finding = report["findings"]
+        .as_array()
+        .expect("findings")
+        .iter()
+        .find(|finding| finding["rule_id"] == "FILE-UNREADABLE-001")
+        .expect("unreadable finding");
+    assert_eq!(finding["status"], "Not Verified");
+    assert_eq!(finding["evidence"]["file"], "locked.php");
+    assert_eq!(report["scan"]["files_unreadable"], 1);
+    assert_eq!(report["scan"]["files_scanned"], 0);
+
+    let _ = std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644));
+    let _ = std::fs::remove_dir_all(&directory);
 }
 
 #[test]

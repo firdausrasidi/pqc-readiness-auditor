@@ -75,6 +75,8 @@ pub fn collect(opts: &ScanOptions) -> Result<Discovery, String> {
         .git_ignore(true)
         .git_global(false)
         .git_exclude(true)
+        // Honour .gitignore even when the scan root is not a git repository.
+        .require_git(false)
         .follow_links(false)
         .max_filesize(Some(opts.max_file_size))
         .filter_entry(|entry| {
@@ -117,7 +119,7 @@ pub fn collect(opts: &ScanOptions) -> Result<Discovery, String> {
             .strip_prefix(root)
             .unwrap_or(entry.path())
             .to_string_lossy()
-            .to_string();
+            .replace('\\', "/");
         if excludes.iter().any(|pattern| pattern.is_match(&relative)) {
             skipped += 1;
             continue;
