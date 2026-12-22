@@ -12,6 +12,11 @@ All notable changes to this project are documented here. The format follows
   `Groups`, and `Curves` are now audited.
 - Crate metadata for repository, keywords, and categories.
 
+### Changed
+
+- The text report now collapses missing-scope `Not Verified` checks into one
+  line per scope. JSON output is unchanged.
+
 ### Fixed
 
 - `.gitignore` files are now honoured even when the scan root is not a git

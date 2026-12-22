@@ -393,6 +393,38 @@ fn max_file_size_skips_large_files() {
 }
 
 #[test]
+fn text_report_collapses_missing_scope_not_verified() {
+    let output = Command::new(bin())
+        .args(["scan"])
+        .arg(fixture("php"))
+        .arg("--format")
+        .arg("text")
+        .output()
+        .expect("run pqc-audit");
+    let text = String::from_utf8_lossy(&output.stdout);
+    let section = text
+        .split("Not verified\n")
+        .nth(1)
+        .expect("not verified section");
+    let section = &section[..section.find("\nDisclaimer").unwrap_or(section.len())];
+    let lines: Vec<&str> = section
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect();
+    assert_eq!(
+        lines.len(),
+        2,
+        "expected one line per missing scope: {lines:?}"
+    );
+    assert!(lines
+        .iter()
+        .any(|line| line.contains("No Rust input") && line.contains("(5 rules:")));
+    assert!(lines
+        .iter()
+        .any(|line| line.contains("No Cargo input") && line.contains("(4 rules:")));
+}
+
+#[test]
 fn quiet_suppresses_text_output() {
     let output = Command::new(bin())
         .args(["scan"])

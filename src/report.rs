@@ -1,6 +1,7 @@
 //! Terminal and JSON report rendering.
 
 use crate::model::{Finding, Priority, Report, Status};
+use crate::scan::UNREADABLE_RULE_ID;
 
 pub fn render_json(report: &Report) -> Result<String, String> {
     serde_json::to_string_pretty(report)
@@ -77,7 +78,33 @@ pub fn render_text(report: &Report) -> String {
         .collect();
     if !unverified.is_empty() {
         out.push_str("\nNot verified\n");
+        // Missing-scope checks share one explanation, so collapse them into a
+        // single line per scope; per-file gaps keep their own line.
+        let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+        let mut per_file: Vec<&Finding> = Vec::new();
         for finding in unverified {
+            if finding.rule_id == UNREADABLE_RULE_ID {
+                per_file.push(finding);
+                continue;
+            }
+            let explanation = finding.explanation.as_str();
+            match groups.iter_mut().find(|(text, _)| *text == explanation) {
+                Some((_, ids)) => ids.push(finding.rule_id.as_str()),
+                None => groups.push((explanation, vec![finding.rule_id.as_str()])),
+            }
+        }
+        for (explanation, ids) in groups {
+            if ids.len() == 1 {
+                out.push_str(&format!("  {} - {explanation}\n", ids[0]));
+            } else {
+                out.push_str(&format!(
+                    "  {explanation} ({} rules: {})\n",
+                    ids.len(),
+                    ids.join(", ")
+                ));
+            }
+        }
+        for finding in per_file {
             out.push_str(&format!(
                 "  {} - {}\n",
                 finding.rule_id, finding.explanation

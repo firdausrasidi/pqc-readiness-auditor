@@ -21,6 +21,7 @@ pub struct ScanOptions {
 }
 
 const SCHEMA_VERSION: &str = "0.1";
+pub const UNREADABLE_RULE_ID: &str = "FILE-UNREADABLE-001";
 pub const DISCLAIMER: &str = "PQC Readiness Auditor is a discovery and assessment aid. It does not certify that an application, server, network, or organization is quantum-safe or PQC-compliant. Results are limited by scanner coverage, static-analysis capabilities, runtime behaviour, configuration visibility, and the TLS client capabilities used during testing. Findings must be reviewed by qualified personnel before production changes are made.";
 
 pub fn run(opts: &ScanOptions) -> Result<Report, String> {
@@ -192,7 +193,7 @@ fn coverage_finding(rule: &CompiledRule, opts: &ScanOptions, inspected: usize) -
 
 fn unreadable_finding(file: &str, error: &str) -> Finding {
     Finding {
-        rule_id: "FILE-UNREADABLE-001".to_string(),
+        rule_id: UNREADABLE_RULE_ID.to_string(),
         title: "File could not be read".to_string(),
         status: Status::NotVerified,
         priority: Priority::Low,
